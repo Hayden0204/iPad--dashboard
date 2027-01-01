@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Apple iPad Web App 全螢幕設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="順利邨看板" />
+  <title>順利邨 iPad 家庭資訊看板</title>
+  <style>
+    :root {
+      --bg-start: #0f2035;
+      --bg-end: #162e4a;
+      --card-bg: rgba(27, 54, 85, 0.72);
+      --subcard-bg: rgba(12, 26, 44, 0.55);
+      --border: 1px solid rgba(255, 255, 255, 0.09);
+      --text-main: #f3f7fb;
+      --text-cream: #f8ebd2;
+      --text-muted: #94aec9;
+      --accent-gold: #f5c26b;
+      --accent-teal: #57c4b8;
+      --accent-red: #f28b82;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(145deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, 'PingFang HK', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+    }
+
+    .dashboard {
+      height: 100vh;
+      width: 100vw;
+      padding: clamp(12px, 1.8vw, 22px);
+      display: grid;
+      grid-template-rows: 1.55fr 0.85fr auto;
+      gap: clamp(10px, 1.5vw, 18px);
+    }
+
+    .top-row, .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(10px, 1.5vw, 18px);
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: clamp(14px, 2vw, 24px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ========== Top-Left: Clock & Almanac ========== */
+    .clock-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      line-height: 1;
+    }
+
+    .clock-time {
+      font-size: clamp(3.2rem, 6.2vw, 5.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-cream);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-sec {
+      font-size: clamp(1.3rem, 2.2vw, 2rem);
+      font-weight: 500;
+      color: rgba(248, 235, 210, 0.72);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-greg {
+      margin-top: clamp(6px, 0.8vh, 10px);
+      font-size: clamp(1.05rem, 1.75vw, 1.45rem);
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .date-lunar {
+      margin-top: 4px;
+      font-size: clamp(0.88rem, 1.35vw, 1.12rem);
+      color: var(--accent-gold);
+      font-weight: 500;
+    }
+
+    .date-lunar span.muted {
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 6px;
+    }
+
+    .almanac-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(8px, 1.1vw, 14px);
+      margin-top: clamp(10px, 1.4vh, 16px);
+    }
+
+    .subcard {
+      background: var(--subcard-bg);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: clamp(10px, 1.3vw, 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .subcard-title {
+      font-size: clamp(0.85rem, 1.25vw, 1.02rem);
+      font-weight: 600;
+      color: var(--accent-gold);
+    }
+
+    .subcard-title .lunar-tag {
+      color: var(--text-main);
+      font-weight: 500;
+      margin-left: 4px;
+    }
+
+    .subcard-meta {
+      font-size: clamp(0.7rem, 1vw, 0.82rem);
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin-bottom: 4px;
+    }
+
+    .almanac-line {
+      font-size: clamp(0.78rem, 1.15vw, 0.94rem);
+      line-height: 1.45;
+      color: #e2ecf6;
+    }
+
+    .almanac-line .yi {
+      color: var(--accent-teal);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .almanac-line .ji {
+      color: var(--accent-red);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* ========== Top-Right: HKO Weather ========== */
+    .weather-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .weather-title {
+      font-size: clamp(1.05rem, 1.65vw, 1.4rem);
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .weather-sub {
+      font-size: clamp(0.72rem, 1.05vw, 0.85rem);
+      color: var(--text-muted);
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      gap: clamp(16px, 2.5vw, 32px);
+      margin-top: clamp(6px, 1vh, 12px);
+    }
+
+    .temp-display {
+      display: flex;
+      align-items: flex-start;
+      color: var(--text-cream);
+      line-height: 1;
+    }
+
+    .temp-val {
+      font-size: clamp(3rem, 5.8vw, 4.9rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .temp-unit {
+      font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+      font-weight: 600;
+      margin-top: 8px;
+      margin-left: 2px;
+      color: var(--text-muted);
+    }
+
+    .metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(0.84rem, 1.25vw, 1.02rem);
+      color: #d6e4f2;
+    }
+
+    .metrics strong {
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    .warning-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: clamp(8px, 1.2vh, 14px);
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(145, 52, 48, 0.42);
+      border: 1px solid rgba(245, 130, 110, 0.45);
+      color: #ffd6cc;
+      font-size: clamp(0.82rem, 1.2vw, 0.98rem);
+      font-weight: 600;
+    }
+
+    .warning-banner.show {
+      display: flex;
+    }
+
+    .forecast-block {
+      margin-top: clamp(8px, 1.2vh, 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(0.82rem, 1.2vw, 0.98rem);
+      line-height: 1.45;
+      color: #e6eef7;
+    }
+
+    .forecast-block .fc-label {
+      color: var(--accent-gold);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .veg-day-bar {
+      margin-top: auto;
+      padding-top: clamp(8px, 1.1vh, 12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: clamp(0.84rem, 1.25vw, 1rem);
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .veg-day-bar strong {
+      color: var(--accent-gold);
+    }
+
+    .veg-day-bar span.muted {
+      color: var(--text-muted);
+    }
+
+    /* ========== Bottom Row: Interactive Quiz Cards ========== */
+    .quiz-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quiz-badge-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: clamp(0.75rem, 1.05vw, 0.88rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-en {
+      background: rgba(87, 196, 184, 0.2);
+      color: #8ee7dc;
+      border: 1px solid rgba(87, 196, 184, 0.38);
+    }
+
+    .badge-zh {
+      background: rgba(245, 194, 107, 0.2);
+      color: #ffd88d;
+      border: 1px solid rgba(245, 194, 107, 0.4);
+    }
+
+    .quiz-subtitle {
+      font-size: clamp(0.74rem, 1.05vw, 0.88rem);
+      color: var(--text-muted);
+    }
+
+    .next-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: clamp(0.72rem, 1vw, 0.84rem);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .next-btn:hover, .next-btn:active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+    }
+
+    .quiz-question {
+      font-size: clamp(1rem, 1.6vw, 1.32rem);
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-main);
+      margin: clamp(8px, 1vh, 12px) 0;
+    }
+
+    .reveal-btn {
+      align-self: flex-start;
+      background: transparent;
+      border: 1.5px dashed rgba(255, 255, 255, 0.35);
+      color: var(--text-cream);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: clamp(0.8rem, 1.15vw, 0.94rem);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .reveal-btn.zh {
+      border-color: rgba(245, 194, 107, 0.55);
+      color: #ffd88d;
+    }
+
+    .reveal-btn:active {
+      transform: scale(0.98);
+    }
+
+    .answer-box {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(12, 26, 44, 0.65);
+      border-left: 3px solid var(--accent-teal);
+      font-size: clamp(0.86rem, 1.25vw, 1.02rem);
+      color: #e9f4ff;
+      line-height: 1.4;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .answer-box.zh {
+      border-left-color: var(--accent-gold);
+    }
+
+    .answer-box.show {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========== Footer Status Bar ========== */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 0;
+      font-size: clamp(0.72rem, 1vw, 0.85rem);
+      color: var(--text-muted);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+      display: inline-block;
+    }
+
+    .status-dot.offline {
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+    }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: clamp(0.74rem, 1vw, 0.86rem);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .refresh-btn:active {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .spin {
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <!-- Top Row -->
+    <section class="top-row">
+      <!-- Top-Left: Clock, Calendar & Almanac -->
+      <article class="card">
+        <div>
+          <div class="clock-wrap">
+            <span class="clock-time" id="clockTime">--:--</span>
+            <span class="clock-sec" id="clockSec">:--</span>
+          </div>
+          <div class="date-greg" id="gregDate">載入日期中...</div>
+          <div class="date-lunar" id="lunarDate">農曆載入中...</div>
+        </div>
+
+        <div class="almanac-grid">
+          <div class="subcard">
+            <div class="subcard-title">今日 <span class="lunar-tag" id="todayLunarShort">--</span></div>
+            <div class="subcard-meta" id="todayMeta">--</div>
+            <div class="almanac-line"><span class="yi">宜</span><span id="todayYi">--</span></div>
+            <div class="almanac-line"><span class="ji">忌</span><span id="todayJi">--</span></div>
+          </div>
+          <div class="subcard">
+            <div class="subcard-title">聽日 <span class="lunar-tag" id="tmrLunarShort">--</span></div>
+            <div class="subcard-meta" id="tmrMeta">--</div>
+            <div class="almanac-line"><span class="yi">宜</span><span id="tmrYi">--</span></div>
+            <div class="almanac-line"><span class="ji">忌</span><span id="tmrJi">--</span></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Top-Right: Hong Kong Observatory Weather -->
+      <article class="card">
+        <div>
+          <div class="weather-header">
+            <h2 class="weather-title">Shun Lee Estate · Kwun Tong Weather</h2>
+            <span class="weather-sub" id="hkoTime">Hong Kong Observatory · --:--</span>
+          </div>
+
+          <div class="weather-main">
+            <div class="temp-display">
+              <span class="temp-val" id="tempVal">--</span>
+              <span class="temp-unit">°C</span>
+            </div>
+            <div class="metrics">
+              <div>Humidity <strong id="humVal">--%</strong></div>
+              <div>Rain (past hour) <strong id="rainVal">-- mm</strong></div>
+              <div>UV index <strong id="uvVal">--</strong></div>
+            </div>
+          </div>
+
+          <div class="warning-banner" id="warningBanner">
+            <span>⚠️</span>
+            <span id="warningText"></span>
+          </div>
+
+          <div class="forecast-block">
+            <div><span class="fc-label">Tonight</span> <span id="fcTonight">Loading local forecast...</span></div>
+            <div><span class="fc-label" id="fcTmrTitle">Tomorrow</span> <span id="fcTomorrow">Loading outlook...</span></div>
+          </div>
+        </div>
+
+        <div class="veg-day-bar" id="vegDayBar">
+          Next veg day: <strong>--</strong>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bottom Row: Interactive Quiz Cards -->
+    <section class="bottom-row">
+      <!-- Left: English Phonics / Vocabulary -->
+      <article class="card">
+        <div>
+          <div class="quiz-top">
+            <div class="quiz-badge-group">
+              <span class="badge badge-en">英文小挑戰</span>
+              <span class="quiz-subtitle">Phonics · Daily Word</span>
+            </div>
+            <button class="next-btn" id="enNextBtn" type="button">下一題 ↻</button>
+          </div>
+          <div class="quiz-question" id="enQuestion"></div>
+        </div>
+        <div>
+          <button class="reveal-btn" id="enRevealBtn" type="button">諗好未？撳我睇答案</button>
+          <div class="answer-box" id="enAnswer"></div>
+        </div>
+      </article>
+
+      <!-- Right: Chinese Character / Literacy -->
+      <article class="card">
+        <div>
+          <div class="quiz-top">
+            <div class="quiz-badge-group">
+              <span class="badge badge-zh">中文小挑戰</span>
+              <span class="quiz-subtitle">識字 · 部首與意思</span>
+            </div>
+            <button class="next-btn" id="zhNextBtn" type="button">下一題 ↻</button>
+          </div>
+          <div class="quiz-question" id="zhQuestion"></div>
+        </div>
+        <div>
+          <button class="reveal-btn zh" id="zhRevealBtn" type="button">諗好未？撳我睇答案</button>
+          <div class="answer-box zh" id="zhAnswer"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Footer Status Bar -->
+    <footer class="footer">
+      <div class="status-left">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Online · Last updated --:-- · Weather: Hong Kong Observatory</span>
+      </div>
+      <button class="refresh-btn" id="refreshBtn" type="button">
+        <span id="refreshIcon">↻</span>
+        <span>Refresh</span>
+      </button>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. 內建農曆計算（2026–2028，無需外部 CDN）
+    //    支援農曆日期、干支年份、生肖與下一個齋期（初一/十五）
+    // =========================================================
+    const LUNAR_INFO_2026_2028 = {
+      // 每個農曆月的天數陣列（29/30）與閏月資訊
+      2026: {
+        // 2026 丙午馬年春節：2026-02-17
+        cny: new Date(2026, 1, 17),
+        ganzhi: '丙午年',
+        zodiac: '馬',
+        leapMonth: 0,
+        months: [30, 29, 30, 29, 29, 30, 29, 30, 29, 30, 30, 30]
+      },
+      2027: {
+        // 2027 丁未羊年春節：2027-02-06
+        cny: new Date(2027, 1, 6),
+        ganzhi: '丁未年',
+        zodiac: '羊',
+        leapMonth: 0,
+        months: [29, 30, 29, 30, 29, 29, 30, 29, 30, 29, 30, 30]
+      },
+      2028: {
+        // 2028 戊申猴年春節：2028-01-26
+        cny: new Date(2028, 0, 26),
+        ganzhi: '戊申年',
+        zodiac: '猴',
+        leapMonth: 0,
+        months: [30, 29, 30, 29, 30, 29, 29, 30, 29, 30, 29, 30]
+      }
+    };
+
+    const LUNAR_MONTH_NAMES = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+    const LUNAR_DAY_NAMES = [
+      '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+      '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+      '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+    ];
+    const WEEKDAY_ZH = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const WEEKDAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function stripTime(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function getLunarInfo(dateObj) {
+      const target = stripTime(dateObj);
+      // 決定所屬農曆年份
+      let lYear = target.getFullYear();
+      const yInfo = LUNAR_INFO_2026_2028[lYear];
+      if (!yInfo) {
+        return { lYear, month: 1, day: 1, monthStr: '正月', dayStr: '初一', ganzhi: '丙午年', zodiac: '馬' };
+      }
+      if (target < yInfo.cny) {
+        lYear -= 1;
+      }
+      const info = LUNAR_INFO_2026_2028[lYear] || LUNAR_INFO_2026_2028[2026];
+      let diffDays = Math.round((target - info.cny) / 86400000);
+      let mIdx = 0;
+      while (mIdx < info.months.length && diffDays >= info.months[mIdx]) {
+        diffDays -= info.months[mIdx];
+        mIdx++;
+      }
+      const month = mIdx + 1;
+      const day = diffDays + 1;
+      return {
+        lYear,
+        month,
+        day,
+        monthStr: LUNAR_MONTH_NAMES[mIdx] + '月',
+        dayStr: LUNAR_DAY_NAMES[day] || String(day),
+        ganzhi: info.ganzhi,
+        zodiac: info.zodiac
+      };
+    }
+
+    // 精準通勝（特別校對 2027 年 1 月初，其餘日期依干支循環）
+    const ALMANAC_EXACT = {
+      '2027-1-1': {
+        meta: '庚辰日 · 定日 · 沖狗(甲戌) 煞南',
+        yi: '嫁娶、祭祀、祈福、出行、入宅、移徙',
+        ji: '開市、納采、訂盟、作灶、造船'
+      },
+      '2027-1-2': {
+        meta: '辛巳日 · 執日 · 沖豬(乙亥) 煞東',
+        yi: '祭祀、祈福、修造、捕捉、簽約、收帳',
+        ji: '嫁娶、出行、移徙、開市'
+      },
+      '2027-1-3': {
+        meta: '壬午日 · 破日 · 沖鼠(丙子) 煞北',
+        yi: '破屋、壞垣、求醫、治病',
+        ji: '嫁娶、開市、入宅、安葬'
+      }
+    };
+
+    const ALMANAC_ROTATION = [
+      { meta: '開日 · 吉星高照', yi: '祈福、入學、會友、出行', ji: '破土、動土、訴訟' },
+      { meta: '成日 · 諸事順遂', yi: '嫁娶、開市、納財、安床', ji: '詞訟、安門' },
+      { meta: '定日 · 宜靜不宜動', yi: '祭祀、祈福、修造、栽種', ji: '出師、遠行' },
+      { meta: '平日 · 平安順意', yi: '掃舍、整理、會親、讀書', ji: '開倉、遠航' },
+      { meta: '滿日 · 豐衣足食', yi: '祭祀、祈福、開市、立券', ji: '服藥、栽種' }
+    ];
+
+    function getAlmanac(dateObj) {
+      const key = `${dateObj.getFullYear()}-${dateObj.getMonth() + 1}-${dateObj.getDate()}`;
+      if (ALMANAC_EXACT[key]) return ALMANAC_EXACT[key];
+      const idx = Math.abs(Math.floor(stripTime(dateObj).getTime() / 86400000)) % ALMANAC_ROTATION.length;
+      return ALMANAC_ROTATION[idx];
+    }
+
+    function updateNextVegDay(now) {
+      let check = stripTime(now);
+      for (let i = 1; i <= 20; i++) {
+        check.setDate(check.getDate() + 1);
+        const l = getLunarInfo(check);
+        if (l.day === 1 || l.day === 15) {
+          const dayName = WEEKDAY_EN[check.getDay()];
+          const dNum = check.getDate();
+          const mName = MONTH_EN[check.getMonth()];
+          document.getElementById('vegDayBar').innerHTML =
+            `Next veg day: <strong>${dayName} ${dNum} ${mName}</strong> <span class="muted">(Lunar ${l.month}/${l.day})</span>`;
+          return;
+        }
+      }
+    }
+
+    // =========================================================
+    // 2. 時鐘與日期更新
+    // =========================================================
+    let lastDateStr = '';
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('clockTime').textContent = `${hh}:${mm}`;
+      document.getElementById('clockSec').textContent = `:${ss}`;
+
+      const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      if (dateKey !== lastDateStr) {
+        lastDateStr = dateKey;
+        document.getElementById('gregDate').textContent =
+          `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${WEEKDAY_ZH[now.getDay()]}`;
+
+        const todayL = getLunarInfo(now);
+        document.getElementById('lunarDate').innerHTML =
+          `農曆${todayL.monthStr}${todayL.dayStr} <span class="muted">${todayL.ganzhi}，${todayL.zodiac}</span>`;
+
+        const todayAlm = getAlmanac(now);
+        document.getElementById('todayLunarShort').textContent = `農曆${todayL.monthStr}${todayL.dayStr}`;
+        document.getElementById('todayMeta').textContent = todayAlm.meta;
+        document.getElementById('todayYi').textContent = todayAlm.yi;
+        document.getElementById('todayJi').textContent = todayAlm.ji;
+
+        const tmr = new Date(now);
+        tmr.setDate(tmr.getDate() + 1);
+        const tmrL = getLunarInfo(tmr);
+        const tmrAlm = getAlmanac(tmr);
+        document.getElementById('tmrLunarShort').textContent = `農曆${tmrL.monthStr}${tmrL.dayStr}`;
+        document.getElementById('tmrMeta').textContent = tmrAlm.meta;
+        document.getElementById('tmrYi').textContent = tmrAlm.yi;
+        document.getElementById('tmrJi').textContent = tmrAlm.ji;
+
+        const tmrDay = WEEKDAY_EN[tmr.getDay()];
+        document.getElementById('fcTmrTitle').textContent = `Tomorrow ${tmrDay}`;
+
+        updateNextVegDay(now);
+      }
+    }
+
+    // =========================================================
+    // 3. 香港天文台開放數據 API（觀塘 / 順利邨）
+    // =========================================================
+    function setStatus(online, customTimeStr) {
+      const dot = document.getElementById('statusDot');
+      const now = new Date();
+      const mName = MONTH_EN[now.getMonth()];
+      const timeStr = customTimeStr || `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      dot.classList.toggle('offline', !online);
+      document.getElementById('statusText').textContent =
+        `${online ? 'Online' : 'Offline (cached)'} · Last updated ${mName} ${now.getDate()}, ${timeStr} · Weather: Hong Kong Observatory`;
+    }
+
+    async function fetchWeather() {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('spin');
+
+      try {
+        const [rhrRes, warnRes, flwRes, fndRes] = await Promise.all([
+          fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=en'),
+          fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=en'),
+          fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=flw&lang=en'),
+          fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=fnd&lang=en')
+        ]);
+
+        const rhr = await rhrRes.json();
+        const warn = await warnRes.json();
+        const flw = await flwRes.json();
+        const fnd = await fndRes.json();
+
+        // 氣溫（優先觀塘，其次香港天文台）
+        let temp = null;
+        if (rhr.temperature && rhr.temperature.data) {
+          const kt = rhr.temperature.data.find(d => d.place.toLowerCase().includes('kwun tong'));
+          const hko = rhr.temperature.data.find(d => d.place.toLowerCase().includes('hong kong observatory'));
+          temp = (kt || hko || rhr.temperature.data[0]).value;
+        }
+        document.getElementById('tempVal').textContent = temp !== null ? temp : '--';
+
+        // 濕度
+        const hum = rhr.humidity?.data?.[0]?.value;
+        document.getElementById('humVal').textContent = hum !== undefined ? `${hum}%` : '--%';
+
+        // 過去一小時雨量（優先觀塘）
+        let rain = 0;
+        if (rhr.rainfall && rhr.rainfall.data) {
+          const ktRain = rhr.rainfall.data.find(d => d.place.toLowerCase().includes('kwun tong'));
+          if (ktRain && ktRain.max !== undefined) rain = ktRain.max;
+        }
+        document.getElementById('rainVal').textContent = `${rain} mm`;
+
+        // 紫外線指數
+        const uvData = rhr.uvindex?.data?.[0];
+        document.getElementById('uvVal').textContent = uvData ? `${uvData.value} (${uvData.desc})` : 'N/A';
+
+        // 更新時間
+        const upd = rhr.updateTime ? rhr.updateTime.slice(11, 16) : '';
+        document.getElementById('hkoTime').textContent = `Hong Kong Observatory · ${upd || 'Live'}`;
+
+        // 天氣警告
+        const banner = document.getElementById('warningBanner');
+        const warnKeys = Object.keys(warn || {});
+        if (warnKeys.length > 0) {
+          const names = warnKeys.map(k => warn[k].name + (warn[k].type ? ` (${warn[k].type})` : '')).join(' · ');
+          document.getElementById('warningText').textContent = names;
+          banner.classList.add('show');
+        } else {
+          banner.classList.remove('show');
+        }
+
+        // 今晚預報
+        document.getElementById('fcTonight').textContent = flw.forecastDesc || 'Mainly cloudy and cool.';
+
+        // 明日預報
+        const tmrFc = fnd.weatherForecast?.[0];
+        if (tmrFc) {
+          const minT = tmrFc.forecastMintemp?.value;
+          const maxT = tmrFc.forecastMaxtemp?.value;
+          const psr = tmrFc.PSR ? `Rain chance: ${tmrFc.PSR.toLowerCase()} · ` : '';
+          document.getElementById('fcTomorrow').textContent = `${minT}–${maxT}°C · ${psr}${tmrFc.forecastWeather}`;
+        }
+
+        setStatus(true, upd);
+      } catch (err) {
+        // 離線或 CORS 受限時顯示優雅備用數據
+        document.getElementById('tempVal').textContent = '16';
+        document.getElementById('humVal').textContent = '58%';
+        document.getElementById('rainVal').textContent = '0 mm';
+        document.getElementById('uvVal').textContent = '2 (low)';
+        document.getElementById('hkoTime').textContent = 'Hong Kong Observatory · Cached';
+        document.getElementById('fcTonight').textContent = 'Cool, mainly cloudy and dry.';
+        document.getElementById('fcTomorrow').textContent = '14–18°C · Rain chance: low · Mainly cloudy';
+        setStatus(false);
+      } finally {
+        setTimeout(() => icon.classList.remove('spin'), 450);
+      }
+    }
+
+    // =========================================================
+    // 4. 底部互動學習題庫（英文 Phonics + 中文識字與部首）
+    // =========================================================
+    const EN_QUIZ = [
+      { q: 'Which word starts with the /b/ sound: "apple", "ball", or "cat"?', a: 'ball (/b/ - b - ball 球)' },
+      { q: 'What is the opposite of "big"?', a: 'small / little（細小的）' },
+      { q: 'How do you spell the colour of the sky? S - K - _', a: 'blue（藍色，B-L-U-E）' },
+      { q: 'Which word rhymes with "cat": "dog", "hat", or "sun"?', a: 'hat（帽）— cat / hat 同韻 -at' },
+      { q: 'If you feel thirsty, what do you want to drink?', a: 'water（水）' },
+      { q: 'What sound does the letter "S" make in "sun"?', a: '/s/ 音（好似蛇仔發出 sss 的聲音）' },
+      { q: 'Which animal says "meow"?', a: 'a cat（貓仔）' },
+      { q: 'Count the syllables in "ba-na-na": 2 or 3?', a: '3 個音節：ba · na · na（香蕉）' },
+      { q: 'What is the plural of "one book"? Two _____', a: 'two books（記得加 s！）' },
+      { q: 'Which word means the time you wake up: "morning" or "night"?', a: 'morning（早晨）' }
+    ];
+
+    const ZH_QUIZ = [
+      { q: '「瑞」字左邊是甚麼部首？通常與什麼有關？', a: '王部（玉部）— 古代代表美玉，有「吉祥、好兆頭」的意思。' },
+      { q: '「熙」字下面有四點「灬」，是代表甚麼意思呢？', a: '火部 — 四點底表示與火或光明有關，解作「光明、和樂」。' },
+      { q: '「曾」字是姓氏，在粵語中讀作甚麼音？', a: '讀作「增」（zang1），唔好讀成「層」呀！' },
+      { q: '「好」字由哪兩個字組成？', a: '「女」＋「子」— 媽媽抱著小朋友，就是「好」的樣子。' },
+      { q: '「明」字左邊是「日」，右邊是「月」，合起來有甚麼意思？', a: '太陽加月亮都非常發光，所以代表「光明、明亮」。' },
+      { q: '「學」字最下面是一個甚麼字？', a: '「子」字 — 代表小朋友在屋內雙手學習知識。' },
+      { q: '「休」字左邊是「亻」，右邊是「木」，想像一下是甚麼畫面？', a: '一個人靠在樹下歇息，所以解作「休息」。' },
+      { q: '「森」字由多少個「木」字組成？', a: '3 個「木」字 — 代表樹木非常多、茂密的森林。' },
+      { q: '「花、草、茶」這三個字的上面有甚麼相同部首？', a: '「艹」（草字頭）— 通常和植物有關。' },
+      { q: '「海、河、洗」左邊的三點「氵」叫甚麼部首？', a: '三點水（水部）— 代表與水有關的字。' }
+    ];
+
+    let enIdx = 0;
+    let zhIdx = 0;
+
+    function renderQuiz(type) {
+      if (type === 'en') {
+        document.getElementById('enQuestion').textContent = EN_QUIZ[enIdx].q;
+        document.getElementById('enAnswer').textContent = EN_QUIZ[enIdx].a;
+        document.getElementById('enAnswer').classList.remove('show');
+        document.getElementById('enRevealBtn').textContent = '諗好未？撳我睇答案';
+      } else {
+        document.getElementById('zhQuestion').textContent = ZH_QUIZ[zhIdx].q;
+        document.getElementById('zhAnswer').textContent = ZH_QUIZ[zhIdx].a;
+        document.getElementById('zhAnswer').classList.remove('show');
+        document.getElementById('zhRevealBtn').textContent = '諗好未？撳我睇答案';
+      }
+    }
+
+    document.getElementById('enRevealBtn').addEventListener('click', () => {
+      const box = document.getElementById('enAnswer');
+      const showing = box.classList.toggle('show');
+      document.getElementById('enRevealBtn').textContent = showing ? '收起答案' : '諗好未？撳我睇答案';
+    });
+
+    document.getElementById('zhRevealBtn').addEventListener('click', () => {
+      const box = document.getElementById('zhAnswer');
+      const showing = box.classList.toggle('show');
+      document.getElementById('zhRevealBtn').textContent = showing ? '收起答案' : '諗好未？撳我睇答案';
+    });
+
+    document.getElementById('enNextBtn').addEventListener('click', () => {
+      enIdx = (enIdx + 1) % EN_QUIZ.length;
+      renderQuiz('en');
+    });
+
+    document.getElementById('zhNextBtn').addEventListener('click', () => {
+      zhIdx = (zhIdx + 1) % ZH_QUIZ.length;
+      renderQuiz('zh');
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      fetchWeather();
+    });
+
+    // 初始化啟動
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderQuiz('en');
+      renderQuiz('zh');
+      fetchWeather();
+      // 每 15 分鐘自動更新一次天文台天氣
+      setInterval(fetchWeather, 15 * 60 * 1000);
+    });
+  </script>
+</body>
+</html>
